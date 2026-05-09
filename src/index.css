@@ -1,0 +1,117 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap');
+
+@theme {
+  /* Futuristic AI Palette */
+  --color-dark-900: #0B1220; /* Background */
+  --color-dark-800: #0F172A; /* Sidebar/Secondary */
+  --color-dark-700: #1E293B; /* Lighter hover */
+  --color-dark-card: rgba(17, 24, 39, 0.75);
+  --color-dark-glass: rgba(17, 24, 39, 0.75);
+  --color-dark-border: rgba(255, 255, 255, 0.08); /* Thin glass border */
+
+  /* Purple Accent (mapped to neon-red for primary highlights) */
+  --color-neon-red: #8B5CF6;
+  --color-neon-red-dark: #7C3AED;
+  --color-neon-red-soft: rgba(139, 92, 246, 0.15);
+
+  /* Primary Accent: Cyan/Blue (mapped to neon-green) */
+  --color-neon-green: #38BDF8;
+  --color-neon-green-dark: #22D3EE;
+  --color-neon-green-soft: rgba(56, 189, 248, 0.15);
+
+  /* Clean Typography Colors */
+  --color-text-primary: #F8FAFC; 
+  --color-text-secondary: #CBD5E1; 
+  --color-text-muted: rgba(203, 213, 225, 0.5);
+
+  --font-sans: "Inter", sans-serif;
+  --font-poppins: "Poppins", sans-serif;
+
+  --shadow-neon-green: 0 0 30px rgba(56, 189, 248, 0.1);
+  --shadow-neon-red: 0 0 30px rgba(139, 92, 246, 0.1);
+}
+
+@layer base {
+  body {
+    background-color: var(--color-dark-900);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    position: relative;
+  }
+  
+  /* Floating gradient orbs in background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -20%;
+    left: -10%;
+    width: 60vw;
+    height: 60vw;
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.05) 0%, transparent 60%);
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -20%;
+    right: -10%;
+    width: 60vw;
+    height: 60vw;
+    background: radial-gradient(circle, rgba(139, 92, 246, 0.05) 0%, transparent 60%);
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  ::selection {
+    background-color: rgba(56, 189, 248, 0.3);
+    color: var(--color-text-primary);
+  }
+}
+
+@layer utilities {
+  .glass-panel {
+    background-color: var(--color-dark-glass);
+    border: 1px solid var(--color-dark-border);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 20px;
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+  }
+  
+  .glass-card {
+    background-color: var(--color-dark-card);
+    border: 1px solid var(--color-dark-border);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    transition: all 300ms ease;
+    border-radius: 20px;
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+  }
+  
+  .glass-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.4), 0 0 20px var(--color-neon-green-soft);
+    border-color: rgba(255, 255, 255, 0.15);
+  }
+
+  /* Custom scrollbar for webkit */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background-color: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--color-dark-700);
+    border-radius: 10px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-text-muted);
+  }
+}
