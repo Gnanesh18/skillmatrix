@@ -5,8 +5,7 @@ import { Card, Button } from '../components/ui';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { useNavigate } from 'react-router-dom';
 
-const genAI = new GoogleGenerativeAI(import.meta.env.VITE_GEMINI_API_KEY || '');
-const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+
 
 type Step = {
   title: string;
@@ -46,6 +45,12 @@ export function Roadmap() {
     
     setTopStrength(strength);
     setHasQuizData(hasData);
+
+    // Only generate roadmap if the strongest field is unlocked
+    if (!hasData) {
+      setIsLoading(false);
+      return;
+    }
 
     // 2. Load or Generate Roadmap
     const loadRoadmap = async () => {
@@ -90,6 +95,8 @@ export function Roadmap() {
           }
         `;
 
+        const ai = new GoogleGenerativeAI(import.meta.env.VITE_GEMINI_API_KEY || '');
+        const model = ai.getGenerativeModel({ model: 'gemini-2.5-flash-lite' });
         const result = await model.generateContent(prompt);
         let text = result.response.text();
         text = text.replace(/```json/gi, '').replace(/```/gi, '').trim();
@@ -120,6 +127,77 @@ export function Roadmap() {
 
     loadRoadmap();
   }, []);
+
+  // --- Locked state: strongest field not yet unlocked ---
+  if (!hasQuizData && !isLoading) {
+    const history = JSON.parse(localStorage.getItem('skillMatrix_testHistory') || '[]');
+    const testsLeft = Math.max(0, 5 - history.length);
+    return (
+      <div className="py-8 max-w-3xl mx-auto px-4">
+        <div className="mb-10 text-center">
+          <h1 className="text-3xl md:text-4xl font-bold font-poppins mb-2">Your Learning Roadmap</h1>
+          <p className="text-text-secondary text-lg">Complete the AI Skill Analysis to unlock your personalized path.</p>
+        </div>
+
+        <div className="relative rounded-3xl overflow-hidden border border-dark-border bg-dark-card p-12 text-center">
+          {/* Blurred placeholder rows */}
+          <div className="absolute inset-0 flex flex-col justify-center gap-5 px-8 py-12 pointer-events-none select-none">
+            {[...Array(4)].map((_, i) => (
+              <div key={i} className="flex items-center gap-4">
+                <div className="w-10 h-10 rounded-full bg-dark-800 border border-dark-border shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 rounded-full bg-dark-800" style={{ width: `${70 - i * 10}%` }} />
+                  <div className="h-3 rounded-full bg-dark-800/60" style={{ width: `${50 - i * 8}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Lock overlay */}
+          <div className="relative z-10 backdrop-blur-sm py-8">
+            <div className="w-20 h-20 rounded-full bg-dark-800 border border-dark-border flex items-center justify-center mx-auto mb-6">
+              <svg className="w-10 h-10 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+            </div>
+            <h2 className="text-2xl font-bold font-poppins mb-3">Roadmap Locked</h2>
+            <p className="text-text-secondary mb-2 max-w-md mx-auto">
+              Your personalized roadmap is generated once the AI identifies your strongest skill field.
+            </p>
+            <p className="text-text-muted text-sm mb-8">
+              Take at least <span className="text-neon-green font-semibold">5 skill tests</span> to unlock.
+              {history.length > 0 && (
+                <span> You've completed <span className="text-neon-green font-semibold">{history.length}</span> so far — {testsLeft} more to go.</span>
+              )}
+            </p>
+
+            {/* Progress bar */}
+            {history.length > 0 && (
+              <div className="max-w-xs mx-auto mb-8">
+                <div className="flex justify-between text-xs text-text-muted mb-1">
+                  <span>Progress</span>
+                  <span>{history.length} / 5 Tests</span>
+                </div>
+                <div className="w-full h-2 bg-dark-900 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-neon-green shadow-[0_0_10px_rgba(74,222,128,0.5)] transition-all"
+                    style={{ width: `${Math.min(100, (history.length / 5) * 100)}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            <button
+              onClick={() => navigate('/quiz')}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-neon-green/10 border border-neon-green/50 text-neon-green font-medium hover:bg-neon-green/20 hover:shadow-neon-green transition-all"
+            >
+              Take Skill Test →
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (

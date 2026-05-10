@@ -5,11 +5,6 @@ import { Card, Button } from '../components/ui';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { useNavigate, useLocation } from 'react-router-dom';
 
-const genAI = new GoogleGenerativeAI(import.meta.env.VITE_GEMINI_API_KEY || '');
-const model = genAI.getGenerativeModel({ 
-  model: "gemini-2.5-flash",
-  generationConfig: { temperature: 1.0 }
-});
 
 type Question = {
   question: string;
@@ -79,6 +74,8 @@ export function Quiz() {
         }
       `;
 
+      const ai = new GoogleGenerativeAI(import.meta.env.VITE_GEMINI_API_KEY || '');
+      const model = ai.getGenerativeModel({ model: 'gemini-2.5-flash-lite', generationConfig: { temperature: 1.0 } });
       const result = await model.generateContent(prompt);
       let text = result.response.text();
       // Clean up markdown code blocks if the model still includes them

@@ -4,13 +4,6 @@ import { Send, User, Bot, Sparkles, Loader2 } from 'lucide-react';
 import { Card } from '../components/ui';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
-// Initialize the Gemini API client
-const genAI = new GoogleGenerativeAI(import.meta.env.VITE_GEMINI_API_KEY || '');
-const model = genAI.getGenerativeModel({ 
-  model: "gemini-2.5-flash",
-  generationConfig: { maxOutputTokens: 8192 }
-});
-
 type Message = {
   id: string;
   role: 'user' | 'model';
@@ -46,53 +39,68 @@ export function Chatbot() {
   const handleSend = async (text: string = input) => {
     if (!text.trim() || isLoading) return;
 
-    const userMessage: Message = { id: Date.now().toString(), role: 'user', content: text };
-    setMessages((prev) => [...prev, userMessage]);
+    const userMsg: Message = { id: Date.now().toString(), role: 'user', content: text };
+    // Build the full updated message list synchronously before any API call
+    const updatedMessages = [...messages, userMsg];
+    setMessages(updatedMessages);
     setInput('');
     setIsLoading(true);
 
     try {
-      // Build strictly alternating history
-      const apiHistory: any[] = [];
-      let expectedRole = 'user';
-      for (const msg of messages) {
-        if (msg.role === expectedRole) {
-          apiHistory.push({
-            role: msg.role,
-            parts: [{ text: msg.content }],
-          });
-          expectedRole = expectedRole === 'user' ? 'model' : 'user';
+      // Gemini requires history to be strictly alternating user→model, starting with user.
+      // We skip the static greeting (id='1') and exclude the new message being sent now.
+      const conversationSoFar = updatedMessages
+        .filter(m => m.id !== '1')   // remove static AI greeting
+        .slice(0, -1);               // exclude the current user message (sent via sendMessage)
+
+      // Build strictly alternating pairs starting with 'user'
+      const apiHistory: { role: string; parts: { text: string }[] }[] = [];
+      let expectRole: 'user' | 'model' = 'user';
+      for (const m of conversationSoFar) {
+        if (m.role === expectRole && m.content.trim()) {
+          apiHistory.push({ role: m.role, parts: [{ text: m.content }] });
+          expectRole = expectRole === 'user' ? 'model' : 'user';
         }
       }
 
-      const chat = model.startChat({
-        history: apiHistory,
+      // Create a fresh client each call so the API key from env is always current
+      const ai = new GoogleGenerativeAI(import.meta.env.VITE_GEMINI_API_KEY || '');
+      const chatModel = ai.getGenerativeModel({
+        model: 'gemini-2.5-flash-lite',
+        systemInstruction:
+          'You are an AI Mentor for a tech learning platform called SkillMatrix. ' +
+          'You help users with career guidance, resume reviews, interview preparation, ' +
+          'skill gap analysis, and personalized learning roadmaps for software development roles. ' +
+          'Be concise, professional, and encouraging.',
+        generationConfig: { maxOutputTokens: 4096 },
       });
 
+      const chat = chatModel.startChat({ history: apiHistory });
       const result = await chat.sendMessageStream(text);
-      
-      const responseId = Date.now().toString();
-      setMessages((prev) => [
-        ...prev,
-        { id: responseId, role: 'model', content: "" }
-      ]);
+
+      // Add an empty model bubble then stream text into it
+      const responseId = (Date.now() + 1).toString();
+      setMessages(prev => [...prev, { id: responseId, role: 'model', content: '' }]);
       setIsLoading(false);
 
-      let fullText = "";
+      let fullText = '';
       for await (const chunk of result.stream) {
-        const chunkText = chunk.text();
-        fullText += chunkText;
-        setMessages((prev) => 
-          prev.map(msg => msg.id === responseId ? { ...msg, content: fullText } : msg)
+        fullText += chunk.text();
+        setMessages(prev =>
+          prev.map(m => (m.id === responseId ? { ...m, content: fullText } : m))
         );
       }
-      
-    } catch (error) {
-      console.error("Error communicating with Gemini API:", error);
+
+    } catch (error: any) {
+      console.error('Gemini API error:', error);
       setIsLoading(false);
-      setMessages((prev) => [
+      setMessages(prev => [
         ...prev,
-        { id: Date.now().toString(), role: 'model', content: "I'm sorry, I encountered an error connecting to my core systems. Please try again later." }
+        {
+          id: Date.now().toString(),
+          role: 'model',
+          content: "I'm sorry, I encountered an error connecting to my AI core. Please try again in a moment.",
+        },
       ]);
     }
   };
